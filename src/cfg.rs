@@ -139,6 +139,7 @@ impl Cfg {
         paths.iter().find(|path| path.is_file()).map(PathBuf::as_path)
     }
 
+    #[inline]
     pub fn addr(&self) -> String {
         format!("{}:{}", self.host, self.port)
     }
