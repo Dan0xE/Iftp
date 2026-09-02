@@ -2,6 +2,11 @@
 name = "iftp"
 version = "0.1.1"
 edition = "2024"
+license = "MIT"
+autor = "Daniel Oppermann <contact@dan0xe.me>"
+description = "Rust CLI for common FTP operations with a TOML config file."
+repository = "https://github.com/Dan0xE/Iftp"
+
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
