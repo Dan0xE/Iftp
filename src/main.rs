@@ -22,10 +22,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 use std::process::ExitCode;
 
 use clap::Parser;
-use rftp::cfg::Cfg;
-use rftp::cli::Cli;
-use rftp::cmd::Run;
-use rftp::ftp::Ftp;
+use iftp::cfg::Cfg;
+use iftp::cli::Cli;
+use iftp::cmd::Run;
+use iftp::ftp::Ftp;
 
 fn main() -> ExitCode {
     match go() {
@@ -37,7 +37,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn go() -> rftp::Result<()> {
+fn go() -> iftp::Result<()> {
     let cli = Cli::parse();
     let cfg = Cfg::find(cli.cfg())?;
     let mut ftp = Ftp::open(&cfg)?;

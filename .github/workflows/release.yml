@@ -42,10 +42,10 @@ jobs:
         include:
           - name: macos
             os: macos-latest
-            bin: rftp
+            bin: iftp
           - name: windows
             os: windows-latest
-            bin: rftp.exe
+            bin: iftp.exe
 
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +62,7 @@ jobs:
         id: package
         shell: bash
         run: |
-          asset="rftp-${GITHUB_REF_NAME}-${{ matrix.name }}.tar.gz"
+          asset="iftp-${GITHUB_REF_NAME}-${{ matrix.name }}.tar.gz"
           mkdir dist
           cp "target/release/${{ matrix.bin }}" "dist/${{ matrix.bin }}"
           tar -C dist -czf "$asset" "${{ matrix.bin }}"

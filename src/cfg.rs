@@ -130,7 +130,7 @@ impl Cfg {
     pub fn paths() -> Vec<PathBuf> {
         let mut paths = vec![PathBuf::from("ftp.toml")];
         if let Some(home) = env::var_os("HOME") {
-            paths.push(PathBuf::from(home).join(".config/rftp/config.toml"));
+            paths.push(PathBuf::from(home).join(".config/iftp/config.toml"));
         }
         paths
     }

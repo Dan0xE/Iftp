@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use clap::{Parser, Subcommand};
 
 #[derive(Debug, Parser)]
-#[command(name = "rftp", version, about = "FTP command-line client")]
+#[command(name = "iftp", version, about = "FTP command-line client")]
 pub struct Cli {
     #[arg(short, long = "config", alias = "cfg", value_name = "FILE")]
     cfg: Option<PathBuf>,

@@ -1,20 +1,20 @@
-# rftp
+# iftp
 
 Rust CLI for common FTP operations with a TOML config file.
 
-`rftp` uses [`suppaftp`](https://crates.io/crates/suppaftp) instead of the older `ftp` crate (the crate I initially started this project with a while ago) because `suppaftp` is maintained! :)
+`iftp` uses [`suppaftp`](https://crates.io/crates/suppaftp) instead of the older `ftp` crate (the crate I initially started this project with a while ago) because `suppaftp` is maintained! :)
 
 ## Config
 
-By default, `rftp` looks for:
+By default, `iftp` looks for:
 
 1. `ftp.toml`
-2. `~/.config/rftp/config.toml`
+2. `~/.config/iftp/config.toml`
 
 Pass a specific config with `-c`:
 
 ```sh
-rftp -c ./ftp.toml ls
+iftp -c ./ftp.toml ls
 ```
 
 See [`ftp.toml.example`](ftp.toml.example).
@@ -22,15 +22,15 @@ See [`ftp.toml.example`](ftp.toml.example).
 ## Usage
 
 ```sh
-rftp ls
-rftp ls uploads
-rftp get /public_html/index.html
-rftp get /public_html/index.html ./index.html
-rftp put ./index.html
-rftp put ./index.html index.html
-rftp rm old.html
-rftp mkdir assets
-rftp rmdir empty-dir
-rftp pwd
-rftp cd /public_html
+iftp ls
+iftp ls uploads
+iftp get /public_html/index.html
+iftp get /public_html/index.html ./index.html
+iftp put ./index.html
+iftp put ./index.html index.html
+iftp rm old.html
+iftp mkdir assets
+iftp rmdir empty-dir
+iftp pwd
+iftp cd /public_html
 ```
