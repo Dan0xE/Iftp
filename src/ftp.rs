@@ -19,7 +19,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
 use std::sync::Arc;
@@ -74,6 +74,9 @@ impl Ftp {
     }
 
     pub fn get(&mut self, remote: &str, local: &Path) -> Result<u64> {
+        if let Some(parent) = local.parent() {
+            fs::create_dir_all(parent)?;
+        }
         let mut out = File::create(local)?;
         let mut read = |reader: &mut dyn Read| io::copy(reader, &mut out).map_err(FtpError::ConnectionError);
         self.with(|conn| conn.retr(remote, &mut read))
