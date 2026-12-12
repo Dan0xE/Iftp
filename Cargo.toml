@@ -13,7 +13,7 @@ clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 # Use rustls rather than native-tls because FTPS data connections need
 # session resumption on stricter servers like test.rebex.net.
-suppaftp = { version = "12", features = ["rustls-ring", "deprecated", "no-log"] }
+suppaftp = { version = "13", features = ["rustls-ring", "deprecated", "no-log"] }
 thiserror = "2"
 toml = "1"
 webpki-roots = "1"
