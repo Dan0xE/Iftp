@@ -24,10 +24,10 @@ use std::path::PathBuf;
 use crate::Result;
 use crate::cfg::Cfg;
 use crate::cli::Cmd;
-use crate::ftp::Ftp;
+use crate::client::Client;
 
 pub trait Run {
-    fn run(&self, ftp: &mut Ftp, cfg: &Cfg) -> Result<()>;
+    fn run(&self, client: &mut dyn Client, cfg: &Cfg) -> Result<()>;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,39 +63,39 @@ impl Cmd {
 }
 
 impl Run for Cmd {
-    fn run(&self, ftp: &mut Ftp, cfg: &Cfg) -> Result<()> {
+    fn run(&self, client: &mut dyn Client, cfg: &Cfg) -> Result<()> {
         match self.plan(cfg)? {
             Act::Ls { path } => {
-                for line in ftp.ls(path.as_deref())? {
+                for line in client.ls(path.as_deref())? {
                     println!("{line}");
                 }
             }
             Act::Get { remote, local } => {
-                let bytes = ftp.get(&remote, &local)?;
+                let bytes = client.get(&remote, &local)?;
                 println!("got {remote} -> {} ({bytes} bytes)", local.display());
             }
             Act::Put { local, remote } => {
-                let bytes = ftp.put(&local, &remote)?;
+                let bytes = client.put(&local, &remote)?;
                 println!("put {} -> {remote} ({bytes} bytes)", local.display());
             }
             Act::Rm { remote } => {
-                ftp.rm(&remote)?;
+                client.rm(&remote)?;
                 println!("removed {remote}");
             }
             Act::Mkdir { remote } => {
-                ftp.mkdir(&remote)?;
+                client.mkdir(&remote)?;
                 println!("created {remote}");
             }
             Act::Rmdir { remote } => {
-                ftp.rmdir(&remote)?;
+                client.rmdir(&remote)?;
                 println!("removed {remote}");
             }
             Act::Pwd => {
-                println!("{}", ftp.pwd()?);
+                println!("{}", client.pwd()?);
             }
             Act::Cd { remote } => {
-                ftp.cd(&remote)?;
-                println!("{}", ftp.pwd()?);
+                client.cd(&remote)?;
+                println!("{}", client.pwd()?);
             }
         }
         Ok(())
@@ -107,14 +107,17 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::cfg::Tls;
+    use crate::cfg::{Proto, Tls};
 
     fn cfg() -> Cfg {
         Cfg {
+            protocol: Proto::Ftp,
             host: "ftp.example.com".into(),
             port: 21,
             user: "me".into(),
-            pass: "secret".into(),
+            pass: Some("secret".into()),
+            key: None,
+            host_key: None,
             tls: Tls::None,
             tls_version: None,
             passive: true,

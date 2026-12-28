@@ -9,6 +9,7 @@ Examples:
 cargo run -- -c smoke/rebex.toml ls
 cargo run -- -c smoke/rebex-explicit.toml get readme.txt
 cargo run -- -c smoke/rebex-implicit.toml ls
+cargo run -- -c smoke/rebex-sftp.toml ls
 cargo run -- -c smoke/wftp-implicit.toml ls download
 ```
 

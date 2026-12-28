@@ -25,7 +25,6 @@ use clap::Parser;
 use iftp::cfg::Cfg;
 use iftp::cli::Cli;
 use iftp::cmd::Run;
-use iftp::ftp::Ftp;
 
 fn main() -> ExitCode {
     match go() {
@@ -40,10 +39,10 @@ fn main() -> ExitCode {
 fn go() -> iftp::Result<()> {
     let cli = Cli::parse();
     let cfg = Cfg::find(cli.cfg())?;
-    let mut ftp = Ftp::open(&cfg)?;
+    let mut client = iftp::open(&cfg)?;
 
-    let res = cli.cmd().run(&mut ftp, &cfg);
-    let quit = ftp.quit();
+    let res = cli.cmd().run(client.as_mut(), &cfg);
+    let quit = client.quit();
 
     match (res, quit) {
         (Err(err), _) => Err(err),

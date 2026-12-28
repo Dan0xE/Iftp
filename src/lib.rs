@@ -21,8 +21,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 pub mod cfg;
 pub mod cli;
+pub mod client;
 pub mod cmd;
 pub mod err;
 pub mod ftp;
+pub mod sftp;
 
+pub use client::{Client, open};
 pub use err::{Error, Result};

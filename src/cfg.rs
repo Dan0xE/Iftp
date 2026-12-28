@@ -22,22 +22,33 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, de};
 
 use crate::Error;
 use crate::err::{Paths, Result};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cfg {
+    pub protocol: Proto,
     pub host: String,
     pub port: u16,
     pub user: String,
-    pub pass: String,
+    pub pass: Option<String>,
+    pub key: Option<PathBuf>,
+    pub host_key: Option<String>,
     pub tls: Tls,
     pub tls_version: Option<TlsVer>,
     pub passive: bool,
     pub remote_dir: Option<String>,
     pub local_dir: Option<PathBuf>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Proto {
+    #[default]
+    Ftp,
+    Sftp,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
@@ -60,10 +71,17 @@ pub enum TlsVer {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Raw {
+    #[serde(default, alias = "proto")]
+    protocol: Proto,
     host: String,
     port: Option<u16>,
     user: String,
-    pass: String,
+    #[serde(default)]
+    pass: Option<String>,
+    #[serde(default)]
+    key: Option<PathBuf>,
+    #[serde(default)]
+    host_key: Option<String>,
     #[serde(default)]
     tls: Tls,
     #[serde(default)]
@@ -74,6 +92,15 @@ struct Raw {
     remote_dir: Option<String>,
     #[serde(default)]
     local_dir: Option<PathBuf>,
+}
+
+impl Proto {
+    const fn port(self, tls: Tls) -> u16 {
+        match self {
+            Self::Ftp => tls.port(),
+            Self::Sftp => 22,
+        }
+    }
 }
 
 impl Tls {
@@ -90,23 +117,43 @@ impl<'de> Deserialize<'de> for Cfg {
     where
         D: Deserializer<'de>,
     {
-        Ok(Raw::deserialize(deserializer)?.into())
-    }
-}
+        let raw = Raw::deserialize(deserializer)?;
+        let key = raw.key.filter(|path| !path.as_os_str().is_empty());
+        let host_key = Cfg::trim(raw.host_key);
 
-impl From<Raw> for Cfg {
-    fn from(raw: Raw) -> Self {
-        Self {
+        match raw.protocol {
+            Proto::Ftp => {
+                if raw.pass.is_none() {
+                    return Err(de::Error::missing_field("pass"));
+                }
+                if key.is_some() || host_key.is_some() {
+                    return Err(de::Error::custom("`key` and `host_key` are only valid for sftp"));
+                }
+            }
+            Proto::Sftp => {
+                if raw.pass.is_none() && key.is_none() {
+                    return Err(de::Error::custom("sftp requires `pass` or `key`"));
+                }
+                if raw.tls != Tls::None || raw.tls_version.is_some() {
+                    return Err(de::Error::custom("`tls` and `tls_version` are not valid for sftp"));
+                }
+            }
+        }
+
+        Ok(Self {
+            protocol: raw.protocol,
             host: raw.host,
-            port: raw.port.unwrap_or_else(|| raw.tls.port()),
+            port: raw.port.unwrap_or_else(|| raw.protocol.port(raw.tls)),
             user: raw.user,
             pass: raw.pass,
+            key,
+            host_key,
             tls: raw.tls,
             tls_version: raw.tls_version,
             passive: raw.passive,
-            remote_dir: raw.remote_dir.map(|dir| dir.trim().to_owned()).filter(|dir| !dir.is_empty()),
+            remote_dir: Cfg::trim(raw.remote_dir),
             local_dir: raw.local_dir,
-        }
+        })
     }
 }
 
@@ -142,6 +189,10 @@ impl Cfg {
     #[inline]
     pub fn addr(&self) -> String {
         format!("{}:{}", self.host, self.port)
+    }
+
+    pub fn key_path(&self) -> Option<PathBuf> {
+        self.key.as_deref().map(Self::home)
     }
 
     pub fn local(&self, path: impl AsRef<Path>) -> PathBuf {
@@ -193,6 +244,10 @@ impl Cfg {
             .ok_or_else(|| Error::Remote(path.to_owned()))
     }
 
+    fn trim(val: Option<String>) -> Option<String> {
+        val.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
+    }
+
     #[inline]
     const fn yes() -> bool {
         true
@@ -218,11 +273,66 @@ pass = "secret"
 
         let cfg = Cfg::load(file.path()).unwrap();
 
+        assert_eq!(cfg.protocol, Proto::Ftp);
         assert_eq!(cfg.host, "ftp.example.com");
         assert_eq!(cfg.port, 21);
+        assert_eq!(cfg.pass.as_deref(), Some("secret"));
         assert!(cfg.passive);
         assert_eq!(cfg.tls, Tls::None);
         assert_eq!(cfg.tls_version, None);
+    }
+
+    #[test]
+    fn loads_sftp_defaults() {
+        let with_pass: Cfg = toml::from_str(
+            r#"
+protocol = "sftp"
+host = "sftp.example.com"
+user = "me"
+pass = "secret"
+host_key = " SHA256:abc "
+"#,
+        )
+        .unwrap();
+        let with_key: Cfg = toml::from_str(
+            r#"
+proto = "sftp"
+host = "sftp.example.com"
+port = 2222
+user = "me"
+key = "~/.ssh/id_ed25519"
+"#,
+        )
+        .unwrap();
+
+        assert_eq!((with_pass.protocol, with_pass.port), (Proto::Sftp, 22));
+        assert_eq!(with_pass.host_key.as_deref(), Some("SHA256:abc"));
+        assert_eq!((with_key.protocol, with_key.port, with_key.pass), (Proto::Sftp, 2222, None));
+        assert_eq!(with_key.key, Some(PathBuf::from("~/.ssh/id_ed25519")));
+    }
+
+    #[test]
+    fn rejects_invalid_protocol_options() {
+        let bad = [
+            r#"host = "h"
+user = "u""#,
+            r#"host = "h"
+user = "u"
+pass = "p"
+key = "~/.ssh/id_ed25519""#,
+            r#"protocol = "sftp"
+host = "h"
+user = "u""#,
+            r#"protocol = "sftp"
+host = "h"
+user = "u"
+pass = "p"
+tls = "explicit""#,
+        ];
+
+        for raw in bad {
+            let _err = toml::from_str::<Cfg>(raw).unwrap_err();
+        }
     }
 
     #[test]

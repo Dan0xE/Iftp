@@ -1,10 +1,17 @@
+# ftp (default) or sftp
+protocol = "ftp"
 host = "ftp.example.com"
 port = 21
 user = "my-user"
 pass = "my-password"
-# none, explicit, or implicit
+# SFTP only. When set, `pass` is used as the key passphrase if needed.
+# key = "~/.ssh/id_ed25519"
+# SFTP only. Pin a server key ("SHA256:..." or OpenSSH public key)
+# instead of verifying against ~/.ssh/known_hosts.
+# host_key = "SHA256:..."
+# FTP only: none, explicit, or implicit
 tls = "none"
-# Optional. Omit to use rustls' default TLS version policy.
+# FTP only. Omit to use rustls' default TLS version policy.
 # tls_version = "1.2"
 passive = true
 

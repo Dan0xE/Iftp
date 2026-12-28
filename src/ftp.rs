@@ -19,7 +19,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 use std::sync::Arc;
@@ -30,6 +30,7 @@ use suppaftp::{FtpStream, Mode, RustlsConnector, RustlsFtpStream, Status};
 
 use crate::Result;
 use crate::cfg::{Cfg, Tls, TlsVer};
+use crate::client::{Client, create_local};
 
 enum Conn {
     Plain(FtpStream),
@@ -69,54 +70,13 @@ impl Ftp {
         Ok(RustlsConnector::from(Arc::new(cfg)))
     }
 
-    pub fn ls(&mut self, path: Option<&str>) -> Result<Vec<String>> {
-        self.with(|conn| conn.list(path))
-    }
-
-    pub fn get(&mut self, remote: &str, local: &Path) -> Result<u64> {
-        if let Some(parent) = local.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let mut out = File::create(local)?;
-        let mut read = |reader: &mut dyn Read| io::copy(reader, &mut out).map_err(FtpError::ConnectionError);
-        self.with(|conn| conn.retr(remote, &mut read))
-    }
-
-    pub fn put(&mut self, local: &Path, remote: &str) -> Result<u64> {
-        let mut file = File::open(local)?;
-        self.with(|conn| conn.put_file(remote, &mut file))
-    }
-
-    pub fn rm(&mut self, remote: &str) -> Result<()> {
-        self.with(|conn| conn.rm(remote))
-    }
-
-    pub fn mkdir(&mut self, remote: &str) -> Result<()> {
-        self.with(|conn| conn.mkdir(remote))
-    }
-
-    pub fn rmdir(&mut self, remote: &str) -> Result<()> {
-        self.with(|conn| conn.rmdir(remote))
-    }
-
-    pub fn pwd(&mut self) -> Result<String> {
-        self.with(|conn| conn.pwd())
-    }
-
-    pub fn cd(&mut self, remote: &str) -> Result<()> {
-        self.with(|conn| conn.cwd(remote))
-    }
-
-    pub fn quit(&mut self) -> Result<()> {
-        self.with(|conn| conn.quit())
-    }
-
     fn init(&mut self, cfg: &Cfg) -> Result<()> {
         if !cfg.passive {
             self.set_mode(Mode::Active);
         }
 
-        self.with(|conn| conn.login(&cfg.user, &cfg.pass))?;
+        let pass = cfg.pass.as_deref().unwrap_or_default();
+        self.with(|conn| conn.login(&cfg.user, pass))?;
         if cfg.tls == Tls::Implicit {
             // RFC 4217 section 9 makes the data-channel protection explicit:
             // PBSZ prepares the protection buffer, and PROT P asks for a
@@ -125,7 +85,8 @@ impl Ftp {
             // here.
             // For example: test.rebex.net doesn't like if we don't do this,
             // LIST failed as a low-level TLS record overflow instead of the
-            // server's real data-channel policy error (that was happening before we switched to rustls).
+            // server's real data-channel policy error (that was happening before we switched to
+            // rustls).
             self.protect_data()?;
         }
         self.with(|conn| conn.transfer_type(FileType::Binary))?;
@@ -157,6 +118,47 @@ impl Ftp {
             Conn::Plain(conn) => f(conn)?,
             Conn::Tls(conn) => f(conn)?,
         })
+    }
+}
+
+impl Client for Ftp {
+    fn ls(&mut self, path: Option<&str>) -> Result<Vec<String>> {
+        self.with(|conn| conn.list(path))
+    }
+
+    fn get(&mut self, remote: &str, local: &Path) -> Result<u64> {
+        let mut out = create_local(local)?;
+        let mut read = |reader: &mut dyn Read| io::copy(reader, &mut out).map_err(FtpError::ConnectionError);
+        self.with(|conn| conn.retr(remote, &mut read))
+    }
+
+    fn put(&mut self, local: &Path, remote: &str) -> Result<u64> {
+        let mut file = File::open(local)?;
+        self.with(|conn| conn.put_file(remote, &mut file))
+    }
+
+    fn rm(&mut self, remote: &str) -> Result<()> {
+        self.with(|conn| conn.rm(remote))
+    }
+
+    fn mkdir(&mut self, remote: &str) -> Result<()> {
+        self.with(|conn| conn.mkdir(remote))
+    }
+
+    fn rmdir(&mut self, remote: &str) -> Result<()> {
+        self.with(|conn| conn.rmdir(remote))
+    }
+
+    fn pwd(&mut self) -> Result<String> {
+        self.with(|conn| conn.pwd())
+    }
+
+    fn cd(&mut self, remote: &str) -> Result<()> {
+        self.with(|conn| conn.cwd(remote))
+    }
+
+    fn quit(&mut self) -> Result<()> {
+        self.with(|conn| conn.quit())
     }
 }
 

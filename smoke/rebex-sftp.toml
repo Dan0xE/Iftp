@@ -1,0 +1,5 @@
+protocol = "sftp"
+host = "test.rebex.net"
+user = "demo"
+pass = "password"
+local_dir = "target/smoke"

@@ -40,6 +40,18 @@ pub enum Error {
     Remote(String),
     #[error("ftp error: {0}")]
     Ftp(#[from] suppaftp::FtpError),
+    #[error("ssh error: {0}")]
+    Ssh(#[from] russh::Error),
+    #[error("ssh key error: {0}")]
+    Key(#[from] russh::keys::Error),
+    #[error("sftp error: {0}")]
+    Sftp(#[from] russh_sftp::client::error::Error),
+    #[error("sftp host key error: {0}")]
+    HostKey(String),
+    #[error("sftp authentication failed for user `{0}`")]
+    Auth(String),
+    #[error("remote path is not a directory: {0}")]
+    NotDir(String),
     #[error("tls error: {0}")]
     Tls(String),
     #[error("io error: {0}")]

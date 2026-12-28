@@ -4,17 +4,31 @@ version = "0.1.2"
 edition = "2024"
 license = "MIT"
 authors = ["Daniel Oppermann <contact@dan0xe.me>"]
-description = "Rust CLI for common FTP operations with a TOML config file."
+description = "Rust CLI for common FTP and SFTP operations with a TOML config file."
 repository = "https://github.com/Dan0xE/Iftp"
 
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+russh = { version = "0.67", default-features = false, features = [
+    "ring",
+    "cipher-aes-cbc",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-dh",
+    "kex-ecdh",
+    "key-ecdsa",
+    "key-rsa",
+    "key-encryption",
+    "hash-sha1",
+] }
+russh-sftp = "4"
 serde = { version = "1", features = ["derive"] }
 # Use rustls rather than native-tls because FTPS data connections need
 # session resumption on stricter servers like test.rebex.net.
 suppaftp = { version = "13", features = ["rustls-ring", "deprecated", "no-log"] }
 thiserror = "2"
+tokio = { version = "1", features = ["rt", "net", "time", "io-util"] }
 toml = "1"
 webpki-roots = "1"
 
